@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>東北大学公式アプリ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --th-purple: #4b0082; /* 濃い紫 */
+            --th-hagi: #712271;   /* 萩色 */
+            --bg-gray: #f2f2f7;   /* iOS風の背景色 */
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            margin: 0;
+            background-color: white;
+            color: #000;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* --- 1枚目：ホーム画面の再現 --- */
+        .home-container {
+            padding: env(safe-area-inset-top) 16px 100px;
+        }
+
+        .home-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        .user-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-mark {
+            width: 55px; height: 55px;
+            background: var(--th-hagi);
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .user-info .name {
+            font-size: 1.15rem; font-weight: bold; color: var(--th-hagi);
+        }
+
+        .user-info .sub {
+            font-size: 0.85rem; color: #555; margin-top: 2px;
+        }
+
+        .id-icon-btn {
+            text-align: center; color: var(--th-hagi); cursor: pointer;
+        }
+
+        .home-tabs {
+            display: flex; gap: 20px; border-bottom: 2px solid #eee; margin-top: 10px;
+        }
+
+        .home-tabs div {
+            padding: 10px 0; font-weight: bold; font-size: 0.9rem; color: #888;
+        }
+
+        .home-tabs div.active {
+            color: var(--th-hagi); border-bottom: 3px solid var(--th-hagi);
+        }
+
+        .search-bar {
+            background: #f0f0f0; padding: 12px; border-radius: 6px;
+            margin: 15px 0; color: #999; font-size: 0.9rem;
+        }
+
+        .section-title {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            border-bottom: 3.5px solid var(--th-hagi); padding-bottom: 5px; margin-top: 25px;
+        }
+
+        .section-title h2 { margin: 0; font-size: 1.25rem; font-weight: bold; }
+        .more-tag { background: var(--th-hagi); color: white; padding: 2px 12px; border-radius: 12px; font-size: 0.7rem; }
+
+        .empty-content {
+            padding: 50px 0; text-align: center; color: #aaa; font-size: 0.9rem;
+        }
+
+        /* フッターナビ */
+        .footer-nav {
+            position: fixed; bottom: 0; width: 100%; height: 85px;
+            background: var(--th-hagi); display: flex; justify-content: space-around;
+            align-items: center; padding-bottom: env(safe-area-inset-bottom);
+        }
+        .nav-item { text-align: center; color: rgba(255,255,255,0.7); font-size: 0.65rem; }
+        .nav-item.active { color: white; font-weight: bold; }
+
+        /* --- 2枚目：学生証モーダルの再現 --- */
+        #id-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); display: none; z-index: 1000;
+            align-items: flex-end;
+        }
+
+        .id-sheet {
+            width: 100%; height: 94vh; background: white;
+            border-top-left-radius: 25px; border-top-right-radius: 25px;
+            transform: translateY(100%);
+            transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+            overflow-y: auto; position: relative;
+        }
+
+        .id-header-bar {
+            background: var(--th-purple); color: white;
+            padding: 18px 20px; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 11;
+        }
+
+        .id-body { padding: 35px 25px; }
+
+        /* 写真と基本情報 */
+        .profile-row { display: flex; gap: 20px; margin-bottom: 30px; }
+        .id-photo { width: 110px; height: 145px; background: #eee; object-fit: cover; }
+        .id-main-meta { display: flex; flex-direction: column; justify-content: center; }
+        .id-main-meta .id-num-top { font-size: 0.85rem; margin-bottom: 5px; }
+        .id-main-meta .id-name-top { font-size: 1.4rem; font-weight: bold; }
+
+        /* QRコード */
+        .qr-section { text-align: center; margin: 10px 0 35px; }
+        .qr-label { color: var(--th-hagi); font-size: 0.65rem; font-weight: bold; margin-bottom: 5px; }
+
+        /* 詳細リスト（仕切り線なし） */
+        .id-details { margin-bottom: 40px; }
+        .id-item { margin-bottom: 14px; }
+        .id-label { color: var(--th-hagi); font-size: 0.65rem; font-weight: bold; margin-bottom: 2px; }
+        .id-value { font-size: 0.95rem; font-weight: 500; padding-left: 2px; }
+
+        /* 注意事項テキスト */
+        .legal-text { font-size: 0.78rem; line-height: 1.6; color: #000; border-top: 1px solid #eee; padding-top: 30px; }
+        .legal-section { margin-bottom: 25px; }
+        .univ-stamp { margin: 25px 0; font-weight: bold; }
+
+        /* 設定入力パネル（秘密の画面） */
+        #settings-ui {
+            position: fixed; top: 10%; left: 5%; width: 90%; max-height: 80vh;
+            background: white; border-radius: 20px; padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3); z-index: 2000; display: none; overflow-y: auto;
+        }
+        .settings-row { margin-bottom: 12px; }
+        .settings-row label { display: block; font-size: 0.7rem; color: #888; }
+        .settings-row input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .save-btn { background: var(--th-hagi); color: white; width: 100%; padding: 15px; border: none; border-radius: 10px; font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="home-container">
+        <header class="home-header">
+            <div class="user-box" onclick="toggleSettings()">
+                <div class="logo-mark"><img src="https://www.tohoku.ac.jp/japanese/common/img/logo_tohoku_w.png" width="40"></div>
+                <div class="user-info">
+                    <div class="name" id="h-name">礒部 遼太朗 さん</div>
+                    <div class="sub" id="h-sub">学部１年生 , 工学部</div>
+                </div>
+            </div>
+            <div class="id-icon-btn" onclick="openID()">
+                <div style="font-size: 1.6rem; margin-bottom: 2px;">🔳</div>
+                学生証/職員証
+            </div>
+        </header>
+
+        <nav class="home-tabs">
+            <div class="active">ホーム - 学生用</div>
+            <div>Life Guide</div>
+        </nav>
+
+        <div class="search-bar">🔍 キーワードから検索</div>
+
+        <section>
+            <div class="section-title">
+                <h2>大学からのお知らせ</h2>
+                <div class="more-tag">MORE 〉</div>
+            </div>
+            <div class="empty-content">配信されているお知らせはありません</div>
+        </section>
+
+        <section>
+            <div class="section-title">
+                <h2>学年暦</h2>
+                <div style="color:var(--th-hagi); font-size: 0.8rem;">表示設定</div>
+            </div>
+            <div style="padding: 15px 0; font-size: 0.85rem;">第1学期授業(第1・3セメスター)...</div>
+        </section>
+    </div>
+
+    <nav class="footer-nav">
+        <div class="nav-item active">📰<br>お知らせ</div>
+        <div class="nav-item">📈<br>アンケート</div>
+        <div class="nav-item">📅<br>学年暦</div>
+        <div class="nav-item">📖<br>授業情報</div>
+        <div class="nav-item">📍<br>マップ</div>
+    </nav>
+
+    <div id="id-overlay" onclick="closeID()">
+        <div class="id-sheet" onclick="event.stopPropagation()">
+            <div class="id-header-bar">
+                <span style="font-size: 0.9rem; font-weight: bold;">東北大学</span>
+                <span style="font-size: 0.75rem;">スマホ学生証</span>
+            </div>
+
+            <div class="id-body">
+                <div class="profile-row">
+                    <img id="d-photo" src="https://via.placeholder.com/110x145?text=Photo" class="id-photo">
+                    <div class="id-main-meta">
+                        <div class="id-num-top" id="d-id-top">A9LB9999</div>
+                        <div class="id-name-top" id="d-name-top">宮城野 萩子</div>
+                    </div>
+                </div>
+
+                <div class="qr-section">
+                    <div class="qr-label">スマホ学生証QR</div>
+                    <img id="d-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=A9LB9999" width="150">
+                </div>
+
+                <div class="id-details">
+                    <div class="id-item"><div class="id-label">学籍番号 / Student ID</div><div class="id-value" id="d-id">A9LB9999</div></div>
+                    <div class="id-item"><div class="id-label">所属 / Course</div><div class="id-value" id="d-dept">工学部</div></div>
+                    <div class="id-item"><div class="id-label">入学年月日 / Date of Admission</div><div class="id-value" id="d-adm">2024/04/01</div></div>
+                    <div class="id-item"><div class="id-label">フリガナ / Furigana</div><div class="id-value" id="d-kana">イソベ リョウタロウ</div></div>
+                    <div class="id-item"><div class="id-label">氏名 / Name</div><div class="id-value" id="d-fullname">礒部 遼太朗</div></div>
+                    <div class="id-item"><div class="id-label">生年月日 / Date of Birth</div><div class="id-value" id="d-birth">2005/04/01</div></div>
+                    <div class="id-item"><div class="id-label">発行日</div><div class="id-value" id="d-issue">2024/04/01</div></div>
+                    <div class="id-item"><div class="id-label">有効期限</div><div class="id-value" id="d-expiry">2028/03/31</div></div>
+                </div>
+
+                <div class="legal-text">
+                    <div class="legal-section">
+                        上記のものは本学の学生であることを証明する<br>
+                        <small>The above person certifies that he/she is a student of the University.</small><br><br>
+                        ただし、顔写真が表記されてない場合は無効。<br>
+                        <small>However, this certificate is invalid if a facial photograph is not displayed.</small>
+                    </div>
+                    <div class="univ-stamp">
+                        仙台市青葉区片平二丁目1-1<br>
+                        東北大学総長<br><br>
+                        <small>1-1, Katahira 2-chome, Aoba-ku, Sendai City<br>President of Tohoku University</small>
+                    </div>
+                    <div class="legal-section" style="font-size: 0.7rem;">
+                        【注意事項】<br>
+                        ・この証は、常に携帯し...（中略）<br><br>
+                        【Note that】<br>
+                        ・This identification card must be carried...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-ui">
+        <h3 style="margin:0 0 20px;">学生証データの編集</h3>
+        <div class="settings-row"><label>氏名</label><input type="text" id="i-name" value="礒部 遼太朗"></div>
+        <div class="settings-row"><label>フリガナ</label><input type="text" id="i-kana" value="イソベ リョウタロウ"></div>
+        <div class="settings-row"><label>学籍番号</label><input type="text" id="i-id" value="A9LB9999"></div>
+        <div class="settings-row"><label>所属（学部・年）</label><input type="text" id="i-dept" value="工学部"></div>
+        <div class="settings-row"><label>入学年月日</label><input type="text" id="i-adm" value="2024/04/01"></div>
+        <div class="settings-row"><label>生年月日</label><input type="text" id="i-birth" value="2005/04/01"></div>
+        <div class="settings-row"><label>発行日</label><input type="text" id="i-issue" value="2024/04/01"></div>
+        <div class="settings-row"><label>有効期限</label><input type="text" id="i-expiry" value="2028/03/31"></div>
+        <div class="settings-row"><label>写真URL</label><input type="text" id="i-photo" placeholder="https://..."></div>
+        <button class="save-btn" onclick="saveData()">データを反映</button>
+        <button onclick="toggleSettings()" style="width:100%; background:none; border:none; color:#999; margin-top:10px;">閉じる</button>
+    </div>
+
+    <script>
+        function openID() {
+            const overlay = document.getElementById('id-overlay');
+            const sheet = overlay.querySelector('.id-sheet');
+            overlay.style.display = 'flex';
+            setTimeout(() => { sheet.style.transform = 'translateY(0)'; }, 10);
+        }
+
+        function closeID() {
+            const sheet = document.querySelector('.id-sheet');
+            sheet.style.transform = 'translateY(100%)';
+            setTimeout(() => { document.getElementById('id-overlay').style.display = 'none'; }, 450);
+        }
+
+        function toggleSettings() {
+            const ui = document.getElementById('settings-ui');
+            ui.style.display = (ui.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function saveData() {
+            const data = {
+                name: document.getElementById('i-name').value,
+                kana: document.getElementById('i-kana').value,
+                id: document.getElementById('i-id').value,
+                dept: document.getElementById('i-dept').value,
+                adm: document.getElementById('i-adm').value,
+                birth: document.getElementById('i-birth').value,
+                issue: document.getElementById('i-issue').value,
+                expiry: document.getElementById('i-expiry').value,
+                photo: document.getElementById('i-photo').value
+            };
+            
+            // 反映
+            document.getElementById('h-name').innerText = data.name + " さん";
+            document.getElementById('d-name-top').innerText = data.name;
+            document.getElementById('d-fullname').innerText = data.name;
+            document.getElementById('d-kana').innerText = data.kana;
+            document.getElementById('d-id').innerText = data.id;
+            document.getElementById('d-id-top').innerText = data.id;
+            document.getElementById('d-dept').innerText = data.dept;
+            document.getElementById('d-adm').innerText = data.adm;
+            document.getElementById('d-birth').innerText = data.birth;
+            document.getElementById('d-issue').innerText = data.issue;
+            document.getElementById('d-expiry').innerText = data.expiry;
+            if(data.photo) document.getElementById('d-photo').src = data.photo;
+            document.getElementById('d-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${data.id}`;
+            
+            toggleSettings();
+        }
+    </script>
+</body>
+</html>
